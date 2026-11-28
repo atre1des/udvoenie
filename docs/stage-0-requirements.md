@@ -1,6 +1,6 @@
 # Удвоение Stage 0 requirements baseline
 
-**Status:** Draft for product approval. **Date:** 28 November 2026.
+**Status:** Product defaults approved. Ready for Stage 1. **Date:** 28 November 2026.
 
 The source of product requirements is the supplied technical specification v1.0. The HTML prototype and existing PWA show current behavior. SmartSave establishes expectations for test evidence and release quality. The public repository baseline is commit `1f528a55fcf05e71f88ebba9f75bfb4857cc5050`. The private hosted demo is a prototype. [Repository baseline](https://github.com/atre1des/udvoenie/tree/1f528a55fcf05e71f88ebba9f75bfb4857cc5050) · [Hosted prototype](https://udvoenie-app.tallpineapple32.chatgpt.site)
 
@@ -32,7 +32,7 @@ Stages use the approved planning sequence. Owners below are roles pending named 
 
 ## Decision log
 
-The options in the Proposed column are for approval. Current prototype behavior does not settle these questions.
+The product owner approved an invited Russian-first pilot, free-paced progression with soft spending feedback, and synthetic-only Claude testing pending processor and clinical approval. Other details below remain proposals. Named privacy and clinical reviewers, pilot country, English launch timing, and final identity and storage decisions are still open.
 
 | Decision | Proposed | Decision owner | Deadline |
 |---|---|---|---|
@@ -80,8 +80,8 @@ Proposed flow: player → PWA → authenticated API → account-scoped database.
 - [x] Reviewed the technical specification, HTML prototype, and current repository baseline.
 - [x] Mapped explicit features and failure scenarios to a stage and evidence owner role.
 - [x] Drafted release boundaries, decision log, core data flow, and threat model.
-- [ ] Assign named decision and acceptance owners.
-- [ ] Approve the pilot scope and the decisions affecting progression, identity and storage. Record any unresolved items with a named owner and deadline.
+- [x] Approve the pilot direction, pacing and spending feedback.
+- [ ] Assign named owners and settle remaining identity, run and storage decisions before Stage 2 design is finalized.
 - [ ] Approve the processing boundary or keep real-text provider integrations gated pending approval.
 
-Stage 0 is ready for product review. The app and deployment stay at the prototype baseline during this review.
+Stage 1 can proceed with architecture, CI and synthetic fixtures. Real entries must stay outside external processors until the applicable approvals are recorded. Pilot market and English timing remain decisions for the stages that depend on them.
