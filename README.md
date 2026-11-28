@@ -4,7 +4,42 @@
 
 ## Запуск
 
-Установите Node.js 20 или новее и выполните `npm start`. Откройте <http://localhost:3000>. Зависимостей для установки нет. Для размещения используйте папку `public/` на HTTPS-хостинге. Установка PWA и автономный запуск после первого посещения зависят от поддержки браузера.
+Установите Node.js из `.node-version` и npm из поля `packageManager`. В PowerShell из корня репозитория:
+
+```powershell
+npm.cmd ci
+npm.cmd start
+```
+
+Откройте <http://localhost:3000>. В отдельном терминале запустите API, а затем проверьте его из третьего терминала:
+
+```powershell
+npm.cmd run api
+# В отдельном терминале
+npm.cmd run smoke:api
+```
+
+API слушает `127.0.0.1:3001`. Настройки перечислены в `.env.example`. Для локального переопределения установите переменные в PowerShell или запустите `node --env-file=.env api/start.ts`.
+
+```powershell
+npm.cmd run typecheck
+npm.cmd test
+npm.cmd run build
+```
+
+Сборка PWA находится в `dist/`. Размещайте её на HTTPS. Поддержка установки и автономного запуска зависит от браузера.
+
+### Локальный PostgreSQL
+
+При установленном Docker с Compose выполните:
+
+```powershell
+docker compose up -d --wait postgres
+docker compose exec -T postgres psql -U udvoenie -d udvoenie -c "SELECT 1;"
+docker compose down
+```
+
+PostgreSQL нужен для будущих этапов. PWA и `GET /health` запускаются без базы. Подробнее о компонентах, окружениях и откате в [архитектуре](docs/architecture.md).
 
 ## Что работает
 

@@ -1,4 +1,4 @@
-const cacheName = 'udvoenie-shell-v1';
+const cacheName = 'udvoenie-shell-v2';
 const shell = ['./', './app.js', './style.css', './manifest.webmanifest', './icon.png', './icon-192.png'];
 const shellURLs = new Set(shell.map(path => new URL(path, self.registration.scope).href));
 
@@ -17,6 +17,6 @@ self.addEventListener('fetch', event => {
   if (event.request.mode === 'navigate' && event.request.url.startsWith(self.registration.scope)) {
     event.respondWith(fetch(event.request).catch(() => caches.match(new URL('./', self.registration.scope))));
   } else if (shellURLs.has(event.request.url)) {
-    event.respondWith(fetch(event.request).catch(() => caches.match(event.request)));
+    event.respondWith(fetch(event.request).catch(() => caches.match(event.request, { cacheName, ignoreVary: true })));
   }
 });
