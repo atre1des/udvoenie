@@ -1,0 +1,36 @@
+# Stage 2 identity and ownership foundation
+
+The migration establishes account ownership, policy-versioned consent and minimal run/day keys. It stores no journal text, credentials, email addresses or tokens. The current PWA still uses local browser storage. Existing prototype entries have no automatic import path.
+
+## Access and identity
+
+| Actor | Access |
+|---|---|
+| Anonymous | No access to account, consent or game rows. |
+| Authenticated player | Read their own account, consent, runs and days. Insert their own consent for the currently accepted, published policy. The database supplies the consent timestamp. |
+| Identity provisioning service | Future narrow service responsible for verified issuer/subject lookup and transactional account creation. The migration owner is used for synthetic fixture setup. |
+| Migration and maintenance role | Schema and lifecycle access. Keep this trust boundary separate from player traffic and browser access. |
+
+Identity is keyed by the issuer and stable subject validated by the server. Do not infer shared ownership from matching email addresses. A future account-link flow must require deliberate authentication and handle Apple's private relay addresses. Require signed provider credentials, issuer and audience checks, expiration handling, secure OAuth redirect validation, and callback state and nonce checks where applicable.
+
+The database role `udvoenie_player` has no login and never goes to a browser. A future restricted API connection uses a transaction and a bound parameter to set `udvoenie.account_id` locally after resolving a verified identity. The server must not accept an account ID from a client as proof of ownership. The transaction ends before returning the connection to the pool. Credentials capable of executing arbitrary SQL as that role could set the context, so keep them server-side and use parameterized SQL. Use a separate migration owner. Grant the runtime membership only after the API authentication design is verified.
+
+Consent is a separate explicit acceptance of the current policy version, never inferred from signing in. Policy text, its publication and acceptance state are controlled administratively. Consent rows cannot be updated or deleted by the player role. The future deletion service owns account lifecycle requests. The composite foreign key keeps a day attached to its owner's run, and the primary key prevents duplicate day records. Changing game state is deferred until the Stage 4 API enforces progression.
+
+## Local verification
+
+Use the disposable development database from `compose.yaml`. Apply the migration once to a fresh environment using a role authorized to create roles and schemas. PostgreSQL roles are cluster-scoped, so use separate development, staging and production clusters or explicitly coordinate role provisioning. This migration is transactional. An already applied version should be tracked by the migration system rather than replayed. Use a reviewed forward migration after records exist.
+
+From a POSIX shell:
+
+```sh
+docker compose up -d --wait postgres
+docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U udvoenie -d udvoenie < db/migrations/001_identity_ownership.sql
+docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U udvoenie -d udvoenie < db/tests/ownership.sql
+```
+
+From Windows PowerShell, pipe `Get-Content -Raw db/migrations/001_identity_ownership.sql` or `Get-Content -Raw db/tests/ownership.sql` to the same `docker compose exec` command. Test fixtures are rolled back. Use `docker compose down` to stop the local database and keep its volume.
+
+## Remaining release gates
+
+Choose and configure the hosted identity provider after confirming the pilot region and processing terms. Implement and verify email/password registration, verification and recovery, Google and Apple callbacks, sign-out and session revocation in staging. Add registration and settings screens, approved consent wording, and account switching that clears private browser state. Use two real test accounts for API and UI checks before collecting journal entries. Verify full account and vendor deletion under the approved retention policy in Stage 6.

@@ -21,3 +21,14 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+  database:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up -d --wait postgres
+      - name: Apply ownership migration
+        run: docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U udvoenie -d udvoenie < db/migrations/001_identity_ownership.sql
+      - name: Verify consent and account isolation
+        run: docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U udvoenie -d udvoenie < db/tests/ownership.sql
+      - if: always()
+        run: docker compose down
