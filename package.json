@@ -14,14 +14,17 @@
     "api": "node api/start.ts",
     "build": "vite build",
     "typecheck": "tsc --noEmit",
-    "test": "node --test api/health.test.ts",
+    "test": "node --test api/*.test.ts",
     "smoke:api": "node scripts/smoke-api.ts"
   },
   "dependencies": {
-    "fastify": "^5.12.8"
+    "fastify": "^5.12.8",
+    "jose": "^6.2.19",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",
+    "@types/pg": "^8.23.1",
     "typescript": "^7.0.2",
     "vite": "^8.4.0"
   }

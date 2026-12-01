@@ -17,19 +17,28 @@ The database role `udvoenie_player` has no login and never goes to a browser. A 
 
 Consent is a separate explicit acceptance of the current policy version, never inferred from signing in. Policy text, its publication and acceptance state are controlled administratively. Consent rows cannot be updated or deleted by the player role. The future deletion service owns account lifecycle requests. The composite foreign key keeps a day attached to its owner's run, and the primary key prevents duplicate day records. Changing game state is deferred until the Stage 4 API enforces progression.
 
+## Verify a session
+
+The optional `GET /session` endpoint validates a bearer JWT using a configured issuer, API-specific audience, and trusted HTTPS JWKS. It accepts RS256 or ES256 tokens with an expiry and subject. Use a provider configuration that issues a distinct audience for API access. Configure all four `UDVOENIE_AUTH_*` values in `.env.example` together. Use TLS for remote database connections and set an appropriate certificate verification policy.
+
+The API maps a verified issuer and subject to an existing account through a parameterized lookup. Provision a dedicated server-side database login with membership in `udvoenie_identity_reader` and only the connection privileges it needs. This role can run the exact lookup and cannot list identity rows. Player traffic must not use the migration owner's credentials. Responses are never cacheable. Without configuration, the API starts with only the health endpoint.
+
+This endpoint verifies existing access tokens. Issuance, signup, verification and recovery, identity linking, refresh, and immediate revocation still need a provider integration. Treat bearer tokens as valid only within their configured lifetime and design a provider-backed revocation check before releasing session flows.
+
 ## Local verification
 
-Use the disposable development database from `compose.yaml`. Apply the migration once to a fresh environment using a role authorized to create roles and schemas. PostgreSQL roles are cluster-scoped, so use separate development, staging and production clusters or explicitly coordinate role provisioning. This migration is transactional. An already applied version should be tracked by the migration system rather than replayed. Use a reviewed forward migration after records exist.
+Use the disposable development database from `compose.yaml`. Apply each migration once to a fresh environment using a role authorized to create roles and schemas. PostgreSQL roles are cluster-scoped, so use separate development, staging and production clusters or explicitly coordinate role provisioning. Both migrations are transactional. An already applied version should be tracked by the migration system rather than replayed. Use a reviewed forward migration after records exist.
 
 From a POSIX shell:
 
 ```sh
 docker compose up -d --wait postgres
 docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U udvoenie -d udvoenie < db/migrations/001_identity_ownership.sql
+docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U udvoenie -d udvoenie < db/migrations/002_identity_lookup.sql
 docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U udvoenie -d udvoenie < db/tests/ownership.sql
 ```
 
-From Windows PowerShell, pipe `Get-Content -Raw db/migrations/001_identity_ownership.sql` or `Get-Content -Raw db/tests/ownership.sql` to the same `docker compose exec` command. Test fixtures are rolled back. Use `docker compose down` to stop the local database and keep its volume.
+From Windows PowerShell, pipe `Get-Content -Raw <path>` for each SQL file in the order shown above to the same `docker compose exec` command. Test fixtures are rolled back. Use `docker compose down` to stop the local database and keep its volume.
 
 ## Remaining release gates
 

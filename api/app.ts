@@ -1,8 +1,27 @@
 import Fastify from 'fastify';
 import { healthBody, healthPath, healthSchema } from '../shared/health.ts';
 
-export function buildApi() {
+import type { ReadSession } from './session.ts';
+
+export function buildApi(session?: { read: ReadSession; close?: () => Promise<void> }) {
   const app = Fastify();
   app.get(healthPath, { schema: { response: { 200: healthSchema } } }, async () => healthBody);
+  if (session) {
+    const close = session.close;
+    if (close) app.addHook('onClose', async () => close());
+    app.get('/session', async (request, reply) => {
+      reply.header('Cache-Control', 'no-store');
+      let accountId;
+      try {
+        accountId = await session.read(request.headers.authorization);
+      } catch {
+        return reply.code(503).send({ error: 'session_unavailable' });
+      }
+      if (!accountId) {
+        return reply.header('WWW-Authenticate', 'Bearer').code(401).send({ error: 'unauthenticated' });
+      }
+      return { accountId };
+    });
+  }
   return app;
 }

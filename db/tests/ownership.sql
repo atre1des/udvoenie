@@ -112,3 +112,35 @@ BEGIN
 END
 $$;
 ROLLBACK;
+
+BEGIN;
+INSERT INTO udvoenie.account (id) VALUES ('00000000-0000-0000-0000-000000000001');
+INSERT INTO udvoenie.identity (issuer, subject, account_id) VALUES
+    ('https://identity.example.invalid', 'lookup-test', '00000000-0000-0000-0000-000000000001');
+SET LOCAL ROLE udvoenie_identity_reader;
+DO $$
+BEGIN
+    IF udvoenie.lookup_account_id('https://identity.example.invalid', 'lookup-test')
+        IS DISTINCT FROM '00000000-0000-0000-0000-000000000001'::uuid
+       OR udvoenie.lookup_account_id('https://other.example.invalid', 'lookup-test') IS NOT NULL THEN
+        RAISE EXCEPTION 'Issuer and subject lookup failed';
+    END IF;
+    BEGIN
+        PERFORM 1 FROM udvoenie.identity;
+        RAISE EXCEPTION 'Lookup role can enumerate identities';
+    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    END;
+END
+$$;
+RESET ROLE;
+SET LOCAL ROLE udvoenie_player;
+DO $$
+BEGIN
+    BEGIN
+        PERFORM udvoenie.lookup_account_id('https://identity.example.invalid', 'lookup-test');
+        RAISE EXCEPTION 'Player role can resolve identities';
+    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    END;
+END
+$$;
+ROLLBACK;
