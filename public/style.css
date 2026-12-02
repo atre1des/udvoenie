@@ -97,3 +97,9 @@ footer { border-top: 1px solid var(--line); display: flex; justify-content: spac
   header, footer, .data-actions, #checkpoints button { display: none !important; }
   :root { color-scheme: light; }
 }
+
+#credentials, #verification, #consent-step, #account-profile { margin-block: 1rem; }
+#credentials .actions { margin-top: 1rem; }
+#account-status[data-kind="error"] { color: var(--danger); }
+.consent-option { display: flex; gap: .65rem; align-items: start; }
+.consent-option input { width: 1.25rem; min-width: 1.25rem; min-height: 1.25rem; margin: .2rem 0; accent-color: var(--accent); }

@@ -18,7 +18,10 @@
     "smoke:api": "node scripts/smoke-api.ts"
   },
   "dependencies": {
+    "@fastify/static": "^11.0.0",
     "fastify": "^5.12.8",
+    "firebase": "^13.4.0",
+    "firebase-admin": "^14.5.1",
     "jose": "^6.2.19",
     "pg": "^8.23.1"
   },

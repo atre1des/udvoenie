@@ -23,6 +23,10 @@ export function configuredSession(env: NodeJS.ProcessEnv) {
     throw new Error('Set UDVOENIE_AUTH_ISSUER and UDVOENIE_AUTH_JWKS_URL to HTTPS URLs and UDVOENIE_AUTH_DATABASE_URL to a PostgreSQL URL.');
   }
 
+  return databaseSession(accountPool(connectionString), { issuer, audience }, createRemoteJWKSet(jwks, { timeoutDuration: 3000 }));
+}
+
+export function accountPool(connectionString: string) {
   const pool = new Pool({
     connectionString,
     max: 4,
@@ -30,7 +34,7 @@ export function configuredSession(env: NodeJS.ProcessEnv) {
     statement_timeout: 3000,
   });
   pool.on('error', () => console.error('An idle identity database connection failed.'));
-  return databaseSession(pool, { issuer, audience }, createRemoteJWKSet(jwks, { timeoutDuration: 3000 }));
+  return pool;
 }
 
 export function databaseSession(pool: Pool, options: { issuer: string; audience: string }, keys: JWTVerifyGetKey) {
@@ -39,6 +43,10 @@ export function databaseSession(pool: Pool, options: { issuer: string; audience:
     const claims = await token(authorization);
     return claims?.sessionId ? { ...claims, sessionId: claims.sessionId } : null;
   };
+  return accountSession(pool, verify);
+}
+
+export function accountSession(pool: Pool, verify: (authorization: string | undefined) => Promise<VerifiedIdentity | null>) {
   const read = async (authorization: string | undefined) => {
     const claims = await verify(authorization);
     if (!claims) return null;

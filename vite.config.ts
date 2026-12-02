@@ -22,11 +22,13 @@ export default defineConfig({
   plugins: [copyPwaAssets()],
   build: {
     outDir,
+    modulePreload: { polyfill: false },
     emptyOutDir: true,
     assetsInlineLimit: 0,
     rolldownOptions: {
+      input: { app: resolve(root, 'index.html'), account: resolve(root, 'account.html') },
       output: {
-        entryFileNames: 'app.js',
+        entryFileNames: '[name].js',
         assetFileNames: asset => asset.names.some(name => name.endsWith('.css')) ? 'style.css' : '[name][extname]',
       },
     },
