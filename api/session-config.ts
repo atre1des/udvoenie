@@ -1,6 +1,6 @@
-import { createRemoteJWKSet } from 'jose';
+import { createRemoteJWKSet, type JWTVerifyGetKey } from 'jose';
 import { Pool } from 'pg';
-import { sessionReader } from './session.ts';
+import { tokenVerifier, type VerifiedIdentity } from './session.ts';
 
 export function configuredSession(env: NodeJS.ProcessEnv) {
   const issuer = env.UDVOENIE_AUTH_ISSUER;
@@ -30,13 +30,40 @@ export function configuredSession(env: NodeJS.ProcessEnv) {
     statement_timeout: 3000,
   });
   pool.on('error', () => console.error('An idle identity database connection failed.'));
-  const read = sessionReader({ issuer, audience }, createRemoteJWKSet(jwks, { timeoutDuration: 3000 }),
-    async (verifiedIssuer, subject) => {
-      const { rows } = await pool.query<{ account_id: string | null }>(
-        'SELECT udvoenie.lookup_account_id($1, $2) AS account_id',
-        [verifiedIssuer, subject],
-      );
-      return rows[0]?.account_id ?? null;
-    });
-  return { read, close: () => pool.end() };
+  return databaseSession(pool, { issuer, audience }, createRemoteJWKSet(jwks, { timeoutDuration: 3000 }));
+}
+
+export function databaseSession(pool: Pool, options: { issuer: string; audience: string }, keys: JWTVerifyGetKey) {
+  const token = tokenVerifier(options, keys);
+  const verify = async (authorization: string | undefined): Promise<VerifiedIdentity | null> => {
+    const claims = await token(authorization);
+    return claims?.sessionId ? { ...claims, sessionId: claims.sessionId } : null;
+  };
+  const read = async (authorization: string | undefined) => {
+    const claims = await verify(authorization);
+    if (!claims) return null;
+    const { rows } = await pool.query<{ account_id: string | null }>(
+      'SELECT udvoenie.active_account_id($1, $2, $3) AS account_id',
+      [claims.issuer, claims.subject, claims.sessionId],
+    );
+    return rows[0]?.account_id ?? null;
+  };
+  return {
+    read,
+    lifecycle: {
+      verify,
+      async accept(claims: VerifiedIdentity, version: string, registration: boolean) {
+        const { rows } = await pool.query<{ account_id: string | null }>(
+          'SELECT udvoenie.accept_privacy($1, $2, $3, $4, $5) AS account_id',
+          [claims.issuer, claims.subject, claims.sessionId, version, registration],
+        );
+        return rows[0]?.account_id ?? null;
+      },
+      async revoke(claims: VerifiedIdentity) {
+        await pool.query('SELECT udvoenie.revoke_session($1, $2, $3)',
+          [claims.issuer, claims.subject, claims.sessionId]);
+      },
+    },
+    close: () => pool.end(),
+  };
 }

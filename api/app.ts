@@ -1,12 +1,13 @@
 import Fastify from 'fastify';
 import { healthBody, healthPath, healthSchema } from '../shared/health.ts';
-
+import { registerAccountRoutes, type AccountLifecycle } from './account-routes.ts';
 import type { ReadSession } from './session.ts';
 
-export function buildApi(session?: { read: ReadSession; close?: () => Promise<void> }) {
-  const app = Fastify();
+export function buildApi(session?: { read: ReadSession; close?: () => Promise<void>; lifecycle?: AccountLifecycle }) {
+  const app = Fastify({ ajv: { customOptions: { removeAdditional: false } } });
   app.get(healthPath, { schema: { response: { 200: healthSchema } } }, async () => healthBody);
   if (session) {
+    if (session.lifecycle) registerAccountRoutes(app, session.lifecycle);
     const close = session.close;
     if (close) app.addHook('onClose', async () => close());
     app.get('/session', async (request, reply) => {

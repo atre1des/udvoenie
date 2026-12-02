@@ -19,15 +19,22 @@ Consent is a separate explicit acceptance of the current policy version, never i
 
 ## Verify a session
 
-The optional `GET /session` endpoint validates a bearer JWT using a configured issuer, API-specific audience, and trusted HTTPS JWKS. It accepts RS256 or ES256 tokens with an expiry and subject. Use a provider configuration that issues a distinct audience for API access. Configure all four `UDVOENIE_AUTH_*` values in `.env.example` together. Use TLS for remote database connections and set an appropriate certificate verification policy.
+The API validates signed bearer access tokens against a configured issuer, API-specific audience, and trusted HTTPS JWKS. It accepts RS256 or ES256 tokens with an expiry, subject, and stable session identifier (`sid`). The broker must keep `sid` stable across refreshes and issue a new one for a new login. Registration also requires the signed boolean `email_verified` claim. Set all four `UDVOENIE_AUTH_*` values in `.env.example`. Use TLS and certificate verification for remote database connections.
 
-The API maps a verified issuer and subject to an existing account through a parameterized lookup. Provision a dedicated server-side database login with membership in `udvoenie_identity_reader` and only the connection privileges it needs. This role can run the exact lookup and cannot list identity rows. Player traffic must not use the migration owner's credentials. Responses are never cacheable. Without configuration, the API starts with only the health endpoint.
+| Endpoint | Behavior |
+|---|---|
+| `GET /session` | Return the active account resolved from the signed identity and session. Unmapped and revoked sessions return 401. |
+| `POST /registration` | Require a verified identity and explicit `{"policyVersion":"…","accepted":true}`. Create or recover the issuer/subject mapping and record consent in one transaction. Reject stale versions. Concurrent duplicate requests resolve to the same account. |
+| `POST /consent` | Record explicit acceptance of an updated published policy for an existing active account. |
+| `POST /logout` | Persist a revocation for the signed session. Repetition is safe. Further requests using that session are rejected even if the JWT signature and expiry are still valid. |
 
-This endpoint verifies existing access tokens. Issuance, signup, verification and recovery, identity linking, refresh, and immediate revocation still need a provider integration. Treat bearer tokens as valid only within their configured lifetime and design a provider-backed revocation check before releasing session flows.
+Provide a dedicated API database login with membership in `udvoenie_account_service` and connection privileges. This role executes only the account lifecycle functions and has no direct table access. The earlier `udvoenie_identity_reader` lookup grant stays available for separate internal tooling. The configured API uses the revocation-aware path. Without configuration, the API starts with only the health endpoint.
+
+The browser integration must keep credentials and account-specific state isolated, call application logout, clear local session state, then end the provider session or revoke its refresh grant as supported. Revocation applies to subsequent app requests using a revoked `sid`; it cannot cancel work that already passed authorization or independently revoke upstream OAuth grants. Provider-initiated revocation and cross-device logout still need live integration testing. Enrollment must be restricted by the staging broker's invitation policy before enabling registration for the closed pilot.
 
 ## Local verification
 
-Use the disposable development database from `compose.yaml`. Apply each migration once to a fresh environment using a role authorized to create roles and schemas. PostgreSQL roles are cluster-scoped, so use separate development, staging and production clusters or explicitly coordinate role provisioning. Both migrations are transactional. An already applied version should be tracked by the migration system rather than replayed. Use a reviewed forward migration after records exist.
+Use the disposable development database from `compose.yaml`. Apply each migration once to a fresh environment using a role authorized to create roles and schemas. PostgreSQL roles are cluster-scoped, so use separate development, staging and production clusters or explicitly coordinate role provisioning. The migrations are transactional. An already applied version should be tracked by the migration system rather than replayed. Use a reviewed forward migration after records exist.
 
 From a POSIX shell:
 
@@ -35,10 +42,13 @@ From a POSIX shell:
 docker compose up -d --wait postgres
 docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U udvoenie -d udvoenie < db/migrations/001_identity_ownership.sql
 docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U udvoenie -d udvoenie < db/migrations/002_identity_lookup.sql
+docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U udvoenie -d udvoenie < db/migrations/003_account_lifecycle.sql
 docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U udvoenie -d udvoenie < db/tests/ownership.sql
 ```
 
 From Windows PowerShell, pipe `Get-Content -Raw <path>` for each SQL file in the order shown above to the same `docker compose exec` command. Test fixtures are rolled back. Use `docker compose down` to stop the local database and keep its volume.
+
+The database CI matrix tests a fresh install and an upgrade with existing synthetic identity, consent and game rows. For the upgrade, apply migrations 001 and 002, apply `db/tests/legacy-before.sql`, apply migration 003, and then run `db/tests/legacy-after.sql` before the ownership suite. Run the signed-request integration test with `node --test api/integration/account.test.ts` and `UDVOENIE_TEST_DATABASE_URL` pointed at a disposable, migrated synthetic database. The integration test writes fixtures. Use a fresh test database for each run.
 
 ## Remaining release gates
 
