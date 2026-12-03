@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: udvoenie-staging
+    runtime: node
+    plan: free
+    autoDeployTrigger: "off"
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm run api
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: UDVOENIE_API_HOST
+        value: 0.0.0.0
+      - key: UDVOENIE_SERVE_STAGE
+        value: "true"
+      - key: UDVOENIE_FIREBASE_PROJECT_ID
+        sync: false
+      - key: UDVOENIE_FIREBASE_WEB_API_KEY
+        sync: false
+      - key: UDVOENIE_AUTH_DATABASE_URL
+        sync: false
+      - key: UDVOENIE_STAGING_POLICY_VERSION
+        value: synthetic-staging-v1
+      - key: UDVOENIE_STAGING_TEST_EMAILS
+        sync: false
+      - key: GOOGLE_APPLICATION_CREDENTIALS
+        value: /etc/secrets/udvoenie-firebase-admin.json

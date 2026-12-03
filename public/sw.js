@@ -1,5 +1,7 @@
-const cacheName = 'udvoenie-shell-v2';
+const cacheName = 'udvoenie-shell-v2-auth';
 const shell = ['./', './app.js', './style.css', './manifest.webmanifest', './icon.png', './icon-192.png'];
+const root = new URL('./', self.registration.scope).href;
+const index = new URL('./index.html', self.registration.scope).href;
 const shellURLs = new Set(shell.map(path => new URL(path, self.registration.scope).href));
 
 self.addEventListener('install', event => {
@@ -13,9 +15,10 @@ self.addEventListener('activate', event => {
 });
 
 self.addEventListener('fetch', event => {
-  if (event.request.method !== 'GET') return;
-  if (event.request.mode === 'navigate' && event.request.url.startsWith(self.registration.scope)) {
-    event.respondWith(fetch(event.request).catch(() => caches.match(new URL('./', self.registration.scope))));
+  if (event.request.method !== 'GET' || event.request.headers.has('Authorization')) return;
+  const url = event.request.url.split('#', 1)[0];
+  if (event.request.mode === 'navigate' && (url === root || url === index)) {
+    event.respondWith(fetch(event.request).catch(() => caches.match(root, { cacheName, ignoreVary: true })));
   } else if (shellURLs.has(event.request.url)) {
     event.respondWith(fetch(event.request).catch(() => caches.match(event.request, { cacheName, ignoreVary: true })));
   }

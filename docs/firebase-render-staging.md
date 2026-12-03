@@ -1,0 +1,22 @@
+# Udvoenie Firebase and Render staging
+
+The staging account screen is `/account.html`. It uses a separate Firebase project for identity and PostgreSQL for Udvoenie account IDs, consent and app logout state. The original prototype at `/` remains browser-local and does not sync journals to an account. Keep staging restricted to synthetic test identities while Kazakhstan data residency and cross-border processing are unresolved.
+
+## Local emulator
+
+1. Start the dedicated demo Auth Emulator with `firebase emulators:start --only auth --project demo-udvoenie`. Firebase CLI 15.37.0 was used for testing.
+2. Start a disposable PostgreSQL instance with `docker compose up -d --wait postgres`. Apply migrations 001–003 in order. Insert the synthetic policy version `synthetic-staging-v1` into `udvoenie.privacy_policy` with its publication timestamp and acceptance enabled. Create a local API database login and grant it only `udvoenie_account_service`.
+3. Run `npm ci` and `npm run build`. Set the emulator variables from `.env.example` and set `UDVOENIE_AUTH_DATABASE_URL` to the restricted login. Start `npm run api`. The standalone prototype still uses `npm start`.
+4. For the Chromium smoke, start the API on port 4328 or set `UDVOENIE_BROWSER_ORIGIN`. Run `node tests/firebase-auth.browser.cjs` with Playwright installed. It reads emulator-only out-of-band codes to simulate email verification and reset. It never sends mail or contacts a live project. Set `UDVOENIE_EMULATOR_SOCIAL=1` and enable the Apple button locally to exercise both synthetic provider popups. The popup helper is loaded from Google, while authentication stays in the emulator.
+
+Firebase ID tokens use the verified issuer and UID as the existing PostgreSQL identity key. The Firebase Admin SDK checks signature, audience, issuer, expiry and provider revocation. The API additionally requires a verified email for enrollment. Because Firebase does not issue a per-login OIDC `sid`, the app uses signed `auth_time` scoped to that identity. Refresh keeps this key. Logging out blocks subsequent API requests with that key and clears tab session storage through Firebase sign-out. Two sign-ins for one user within the same second are indistinguishable and share the revoked key. Retry sign-in after that second. This app logout does not sign the user out of Google or Apple.
+
+## Isolated Render service
+
+The blueprint defines only one manual-deploy free web service. It creates no database, paid resources or automatic deploy trigger. It expects a separate PostgreSQL endpoint with all three migrations applied and a dedicated restricted TLS login. Set the project and web API key using the Firebase web app settings. Set `UDVOENIE_STAGING_TEST_EMAILS` to approved synthetic test addresses, with no real journal content. Install the dedicated Firebase Admin credential as Render secret file `udvoenie-firebase-admin.json`. Use the minimum Firebase user lookup permissions needed for Admin token revocation checks. Enter the database URL and credential in Render, never Git or chat. Do not set `FIREBASE_AUTH_EMULATOR_HOST` on Render.
+
+Use the rendered service hostname, normally `udvoenie-staging.onrender.com`, under Firebase Authentication → Settings → Authorized domains. In Firebase Authentication → Sign-in method enable Email/Password and then Google using Firebase's standard project setup and a project support email. A separately created Google OAuth client is only needed if the chosen Firebase setup requires custom OAuth credentials. Restrict test invitations and confirm the allowlisted addresses before enabling browser testing.
+
+The Apple domain and return URL come from the Firebase web auth domain, not the Render hostname. For the candidate project ID `udvoenie-staging`, they would be `udvoenie-staging.firebaseapp.com` and `https://udvoenie-staging.firebaseapp.com/__/auth/handler`. Confirm the actual Firebase project and auth domain first. Once Apple is configured in that project's Firebase provider settings, enable the staging Apple button with `UDVOENIE_FIREBASE_APPLE_ENABLED=true`.
+
+Check `/health` separately from `/account.html`. Green health only confirms the web process is running. Live acceptance requires two allowlisted synthetic users, end-to-end mail delivery and password reset, Google and Apple callbacks, database mapping and consent, and token rejection after logout. Until those checks are run, the deployment remains unverified.

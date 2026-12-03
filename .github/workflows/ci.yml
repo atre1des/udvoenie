@@ -21,3 +21,37 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+  database:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        migration-path: [fresh, upgrade]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: docker compose up -d --wait postgres
+      - name: Apply the prior schema
+        run: |
+          for file in db/migrations/001_*.sql db/migrations/002_*.sql; do
+            docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U udvoenie -d udvoenie < "$file"
+          done
+      - name: Seed prior-version synthetic records
+        if: matrix.migration-path == 'upgrade'
+        run: docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U udvoenie -d udvoenie < db/tests/legacy-before.sql
+      - name: Apply the account lifecycle migration
+        run: docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U udvoenie -d udvoenie < db/migrations/003_account_lifecycle.sql
+      - name: Verify prior-version records
+        if: matrix.migration-path == 'upgrade'
+        run: docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U udvoenie -d udvoenie < db/tests/legacy-after.sql
+      - name: Verify consent and account isolation
+        run: docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U udvoenie -d udvoenie < db/tests/ownership.sql
+      - name: Verify signed requests and early logout
+        env:
+          UDVOENIE_TEST_DATABASE_URL: postgresql://udvoenie:local-development-only@127.0.0.1:5432/udvoenie
+        run: node --test api/integration/account.test.ts
+      - if: always()
+        run: docker compose down

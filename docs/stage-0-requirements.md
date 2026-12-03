@@ -32,11 +32,11 @@ Stages use the approved planning sequence. Owners below are roles pending named 
 
 ## Decision log
 
-The product owner approved an invited Russian-first pilot, free-paced progression with soft spending feedback, and synthetic-only Claude testing pending processor and clinical approval. Other details below remain proposals. Named privacy and clinical reviewers, pilot country, English launch timing, and final identity and storage decisions are still open.
+The product owner approved an invited Russian-first pilot, free-paced progression with soft spending feedback, and synthetic-only Claude testing pending processor and clinical approval. Other details below remain proposals. Kazakhstan is confirmed as the pilot country. Named privacy and clinical reviewers, English launch timing, and final identity and storage decisions are still open.
 
 | Decision | Proposed | Decision owner | Deadline |
 |---|---|---|---|
-| Launch countries, legal entity, and language | Russian-first closed pilot. Decide public launch countries and English timing before selecting regional providers or committing to translations. Confirm the intended product name before public launch. | Product owner and privacy owner | Pilot boundary at Stage 0 approval. Public market before provider commitments. |
+| Launch countries, legal entity, and language | Russian-first closed pilot in Kazakhstan (confirmed). Decide public launch countries and English timing before selecting regional providers or committing to translations. Confirm the intended product name before public launch. | Product owner and privacy owner | Pilot boundary at Stage 0 approval. Public market before provider commitments. |
 | Pace, run, and currencies | Free pace for the pilot, one active run per account, the base fixed once the first day is completed, local currency editable. Confirm restart and history retention before adding resets. If daily pacing is chosen, specify calendar, time-zone changes, and missed days. | Product owner | Before run schema and progression rules |
 | Spending rule | Ask players to use the full amount. Permit substantive entries and use soft feedback for clear shortfalls or excess. Clarify whether spending in other currencies is accepted and how ambiguity is surfaced. | Product owner and clinical reviewer | Before Stage 4 editor and Stage 5 prompt contract |
 | Draft recovery and offline behavior | Cloud-authoritative, versioned drafts and offline app shell. No automatic import of prototype journals. A persistent offline journal or draft queue needs a storage and privacy decision. | Product owner and engineering lead | Before draft schema and caching strategy |
@@ -84,4 +84,4 @@ Proposed flow: player → PWA → authenticated API → account-scoped database.
 - [ ] Assign named owners and settle remaining identity, run and storage decisions before Stage 2 design is finalized.
 - [ ] Approve the processing boundary or keep real-text provider integrations gated pending approval.
 
-Stage 1 can proceed with architecture, CI and synthetic fixtures. Real entries must stay outside external processors until the applicable approvals are recorded. Pilot market and English timing remain decisions for the stages that depend on them.
+Stage 1 can proceed with architecture, CI and synthetic fixtures. Real entries must stay outside external processors until the applicable approvals are recorded. Public launch markets and English timing remain decisions for the stages that depend on them.

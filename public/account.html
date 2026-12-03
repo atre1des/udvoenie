@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Аккаунт · Удвоение</title>
+  <link rel="icon" href="./icon.png">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./account.js"></script>
+</head>
+<body>
+  <main class="frame">
+    <section class="panel standalone">
+      <h1>Аккаунт</h1>
+      <p class="muted">Тестовая версия. Используйте только тестовые данные. Игра для самопознания. Не заменяет консультацию психолога.</p>
+      <p id="account-status" role="status" aria-live="polite">Загрузка…</p>
+      <section id="credentials" hidden>
+        <h2 id="mode-title">Вход</h2>
+        <form id="credentials-form">
+          <label for="email">Тестовый email</label>
+          <input id="email" type="email" autocomplete="username" required>
+          <label for="password">Пароль</label>
+          <input id="password" type="password" autocomplete="current-password" required>
+          <div class="actions">
+            <button class="primary" id="credentials-submit" type="submit">Войти</button>
+            <button id="switch-mode" type="button">Создать аккаунт</button>
+            <button id="reset" type="button">Сбросить пароль</button>
+          </div>
+        </form>
+        <div class="actions">
+          <button id="google" type="button">Войти через Google</button>
+          <button id="apple" type="button" hidden>Войти через Apple</button>
+        </div>
+      </section>
+      <section id="verification" hidden>
+        <h2>Подтвердите email</h2>
+        <p>Откройте ссылку в письме, затем вернитесь на эту страницу.</p>
+        <div class="actions">
+          <button id="resend" type="button">Отправить письмо</button>
+          <button id="verified" type="button">Проверить подтверждение</button>
+        </div>
+      </section>
+      <section id="consent-step" hidden>
+        <h2>Согласие на обработку данных</h2>
+        <p>В тестовой среде Firebase обрабатывает данные для входа. Удвоение сохраняет идентификатор тестового аккаунта, версию согласия и сведения для выхода. Не вводите реальные записи о финансах.</p>
+        <p id="policy-version"></p>
+        <form id="consent-form">
+          <label class="consent-option"><input id="accepted" type="checkbox" required> Я прочитал(а) условия тестовой среды и согласен(на) на обработку тестовых данных.</label>
+          <button class="primary" type="submit">Сохранить согласие</button>
+        </form>
+      </section>
+      <section id="account-profile" hidden>
+        <h2>Вы вошли</h2>
+        <p id="account-email"></p>
+      </section>
+      <button id="logout" type="button" hidden>Выйти из аккаунта</button>
+    </section>
+  </main>
+</body>
+</html>
